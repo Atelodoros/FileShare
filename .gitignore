@@ -1,0 +1,33 @@
+# Dependências
+node_modules/
+
+# Variáveis de ambiente e segredos
+.env
+.env.local
+.env.*.local
+
+# Saídas de build e compilação (TypeScript / bundlers)
+dist/
+build/
+*.tsbuildinfo
+
+# Logs e depuração
+logs/
+*.log
+npm-debug.log*
+
+# Testes e cobertura
+coverage/
+
+# Arquivos temporários e uploads locais
+tmp/
+temp/
+uploads/
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

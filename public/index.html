@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private Vault</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #13161c;
+      --surface-hover: #191d25;
+      --border: #232833;
+      --text: #f1f5f9;
+      --muted: #8b95a5;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+    }
+
+    .upload-box {
+      background: var(--surface);
+      border: 1.5px dashed var(--border);
+      border-radius: 14px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 2rem;
+    }
+
+    .upload-box:hover,
+    .upload-box.dragover {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .upload-box p {
+      font-size: 0.95rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .upload-box span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .progress-wrap {
+      display: none;
+      margin-top: 1.25rem;
+      max-width: 420px;
+      margin-inline: auto;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+
+    .progress-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.45rem;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .chip, select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.82rem;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .chip:hover, select:hover {
+      border-color: #363e4f;
+    }
+
+    .chip.active {
+      background: rgba(59, 130, 246, 0.14);
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #333b4d;
+    }
+
+    .preview {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #08090c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .preview video,
+    .preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .file-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 500;
+      opacity: 0.9;
+      transition: background 0.15s;
+    }
+
+    .play-overlay:hover {
+      background: rgba(0, 0, 0, 0.55);
+    }
+
+    .card-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      flex: 1;
+    }
+
+    .file-name {
+      font-size: 0.9rem;
+      font-weight: 500;
+      word-break: break-word;
+      line-height: 1.35;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: auto;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      background: var(--surface-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover {
+      border-color: #3d4659;
+      background: #202530;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 50;
+    }
+    .btn-danger {
+  flex: 0 0 auto;
+  background: transparent;
+  border-color: #3f2226;
+  color: #f87171;
+}
+
+.btn-danger:hover {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: #ef4444;
+}
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 880px;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      gap: 1rem;
+    }
+
+    .modal-title {
+      font-size: 0.88rem;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 0.3rem 0.65rem;
+      cursor: pointer;
+    }
+
+    .modal video {
+      width: 100%;
+      max-height: 75vh;
+      display: block;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+      
+        <h2>PROJETO PATATI PATATA</h2>
+        <p class="subtitle">Transferência direta via Tailscale</p>
+      </div>
+    </header>
+
+    <div class="upload-box" id="dropZone">
+      <input type="file" id="fileInput" hidden />
+      <p>Clique para escolher ou arraste um arquivo aqui</p>
+      <span>Sem limite de tamanho • Envio direto em stream</span>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-label" id="progressLabel">Enviando... 0%</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters">
+        <button class="chip active" data-type="all">Todos</button>
+        <button class="chip" data-type="video">Vídeos</button>
+      </div>
+
+      <select id="sortOrder" aria-label="Ordenar arquivos">
+        <option value="newest">Mais novos primeiro</option>
+        <option value="oldest">Mais antigos primeiro</option>
+      </select>
+    </div>
+
+    <div class="grid" id="fileGrid"></div>
+  </div>
+
+  <div class="modal" id="videoModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span class="modal-title" id="modalTitle"></span>
+        <button class="close-btn" id="closeModal">Fechar</button>
+      </div>
+      <video id="modalPlayer" controls preload="metadata"></video>
+    </div>
+  </div>
+
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const progressLabel = document.getElementById('progressLabel');
+    const fileGrid = document.getElementById('fileGrid');
+    const sortOrder = document.getElementById('sortOrder');
+    const typeChips = document.querySelectorAll('.chip');
+    const videoModal = document.getElementById('videoModal');
+    const modalPlayer = document.getElementById('modalPlayer');
+    const modalTitle = document.getElementById('modalTitle');
+    const closeModal = document.getElementById('closeModal');
+
+    let allFiles = [];
+    let currentType = 'all';
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function formatDate(timestamp) {
+      return new Intl.DateTimeFormat('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(new Date(timestamp));
+    }
+
+    function getExtension(name) {
+      const idx = name.lastIndexOf('.');
+      return idx !== -1 ? name.slice(idx + 1) : 'ARQUIVO';
+    }
+
+    function openVideo(filename) {
+      modalTitle.textContent = filename;
+      modalPlayer.src = `/download/${encodeURIComponent(filename)}?inline=1`;
+      videoModal.classList.add('open');
+      modalPlayer.play().catch(() => {});
+    }
+
+    function closeVideoModal() {
+      modalPlayer.pause();
+      modalPlayer.removeAttribute('src');
+      modalPlayer.load();
+      videoModal.classList.remove('open');
+    }
+
+    closeModal.addEventListener('click', closeVideoModal);
+    videoModal.addEventListener('click', (e) => {
+      if (e.target === videoModal) closeVideoModal();
+    });
+
+    function renderFiles() {
+      const order = sortOrder.value;
+      const filtered = allFiles
+        .filter((file) => (currentType === 'video' ? file.isVideo : true))
+        .sort((a, b) =>
+          order === 'newest' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt
+        );
+
+      fileGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'Nenhum arquivo encontrado.';
+        fileGrid.appendChild(empty);
+        return;
+      }
+
+      for (const file of filtered) {
+        const card = document.createElement('article');
+        card.className = 'card';
+
+        const preview = document.createElement('div');
+        preview.className = 'preview';
+
+        if (file.isVideo) {
+          const thumbVideo = document.createElement('video');
+          thumbVideo.src = `/download/${encodeURIComponent(file.name)}?inline=1#t=0.5`;
+          thumbVideo.muted = true;
+          thumbVideo.preload = 'metadata';
+          preview.appendChild(thumbVideo);
+
+          const playBtn = document.createElement('button');
+          playBtn.className = 'play-overlay';
+          playBtn.textContent = '▶ Assistir';
+          playBtn.addEventListener('click', () => openVideo(file.name));
+          preview.appendChild(playBtn);
+        } else if (file.isImage) {
+          const thumbImg = document.createElement('img');
+          thumbImg.src = `/download/${encodeURIComponent(file.name)}?inline=1`;
+          thumbImg.alt = file.name;
+          thumbImg.loading = 'lazy';
+          preview.appendChild(thumbImg);
+        } else {
+          const badge = document.createElement('span');
+          badge.className = 'file-badge';
+          badge.textContent = getExtension(file.name);
+          preview.appendChild(badge);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'card-body';
+
+        const title = document.createElement('div');
+        title.className = 'file-name';
+        title.textContent = file.name;
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.innerHTML = `<span>${formatBytes(file.size)}</span><span>${formatDate(file.createdAt)}</span>`;
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        if (file.isVideo) {
+          const watchBtn = document.createElement('button');
+          watchBtn.className = 'btn';
+          watchBtn.textContent = 'Abrir player';
+          watchBtn.addEventListener('click', () => openVideo(file.name));
+          actions.appendChild(watchBtn);
+        }
+
+        const downloadLink = document.createElement('a');
+        downloadLink.className = 'btn btn-primary';
+        downloadLink.href = `/download/${encodeURIComponent(file.name)}`;
+        downloadLink.textContent = 'Baixar';
+        actions.appendChild(downloadLink);
+        const deleteBtn = document.createElement('button');
+deleteBtn.type = 'button';
+deleteBtn.className = 'btn btn-danger';
+deleteBtn.textContent = 'Excluir';
+deleteBtn.addEventListener('click', () => deleteFile(file.name));
+actions.appendChild(deleteBtn);
+
+        body.append(title, meta, actions);
+        card.append(preview, body);
+        fileGrid.appendChild(card);
+      }
+    }
+
+    async function loadFiles() {
+      const response = await fetch('/files');
+      if (!response.ok) return;
+      allFiles = await response.json();
+      renderFiles();
+    }
+
+    function uploadFile(file) {
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      progressWrap.style.display = 'block';
+      progressFill.style.width = '0%';
+      progressLabel.textContent = `Enviando "${file.name}"... 0%`;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/upload');
+
+      xhr.upload.addEventListener('progress', (e) => {
+        if (!e.lengthComputable) return;
+        const percent = Math.round((e.loaded / e.total) * 100);
+        progressFill.style.width = `${percent}%`;
+        progressLabel.textContent = `Enviando "${file.name}"... ${percent}%`;
+      });
+
+      xhr.addEventListener('load', () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          progressLabel.textContent = 'Upload concluído!';
+          loadFiles();
+        } else {
+          progressLabel.textContent = 'Erro ao enviar arquivo.';
+        }
+        setTimeout(() => {
+          progressWrap.style.display = 'none';
+        }, 2000);
+      });
+
+      xhr.addEventListener('error', () => {
+        progressLabel.textContent = 'Falha de conexão durante o envio.';
+      });
+
+      xhr.send(formData);
+    }
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      uploadFile(e.target.files[0]);
+      fileInput.value = '';
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      uploadFile(e.dataTransfer.files[0]);
+    });
+
+    sortOrder.addEventListener('change', renderFiles);
+
+    typeChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        typeChips.forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        currentType = chip.dataset.type;
+        renderFiles();
+      });
+    });
+    async function deleteFile(filename) {
+  const confirmed = window.confirm(`Excluir "${filename}" permanentemente?`);
+  if (!confirmed) return;
+
+  const response = await fetch(`/files/${encodeURIComponent(filename)}`, {
+    method: 'DELETE'
+  });
+
+  if (response.ok) {
+    allFiles = allFiles.filter((f) => f.name !== filename);
+    renderFiles();
+  } else {
+    window.alert('Não foi possível excluir o arquivo.');
+  }
+}
+
+    loadFiles();
+  </script>
+</body>
+</html>
