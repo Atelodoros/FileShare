@@ -2,22 +2,6 @@ FileShare is a minimalist, self-hosted file storage and private sharing server b
 
 The application supports drag-and-drop file uploads with real-time progress bars, image thumbnail previews, in-browser video playback with seeking support (HTTP Range), filtering and date sorting, direct downloads, and file deletion. All file paths undergo strict validation to prevent unauthorized access outside the storage directory.
 
-Folder and File Structure
-
-Plaintext
-.
-├── classes/
-│   └── Verification.js
-├── public/
-│   └── index.html
-├── routes/
-│   ├── delete.js
-│   ├── download.js
-│   ├── files.js
-│   └── upload.js
-├── storage/
-├── package.json
-└── server.js
 server.js: The main entry point that initializes the Fastify server, registers static file and multipart upload plugins (@fastify/static and @fastify/multipart), automatically creates required directories if missing, mounts all routes, and starts listening on port 3000.
 
 classes/Verification.js: The security layer responsible for sanitizing filenames and validating file paths, preventing path traversal attacks (such as attempts to access files outside storage/ using ../).
